@@ -18,7 +18,7 @@
 Потребує: від API: payOrder(orderId), getOrderStatus(orderId), updateStatus(orderId, status)
 
 ### API
-Надає: payOrder(orderId), getOrderStatus(orderId), changeStatus(orderId, status)
+Надає: payOrder(orderId), getOrderStatus(orderId), updateStatus(orderId, status)
 Потребує: від OrderService: payOrder(orderId), getOrderStatus(orderId), updateStatus(orderId, status)
 
 ### OrderService
@@ -65,3 +65,12 @@
 - PaymentService: оплата, ми викликаємо requestPayment, він відповідає confirmPayment / declinePayment
 - SmsGateway: сповіщення Клієнта (notifyClient)
 - Служба доставки: приймає відправлення після статусу shipped (UC-8)
+
+## Критерії прийняття
+
+1. Кожен виклик має однакову назву в усіх інтерфейсах і на діаграмі (зокрема updateStatus, без changeStatus).
+2. Кожен інтерфейс має provided-кінець (хто надає) і required-кінець (хто потребує);
+3. Підпис на стрілці містить лише назву виклику, без повторення параметрів.
+4. Межа системи: UI, API, OrderService, StockService, База даних всередині; PaymentService, SmsGateway, Служба доставки поза рамкою.
+5. Кожен компонент і залежність трасується до лаб 1-4 (колонка «Звідки взявся»).
+6. Усі виклики з розділу «Інтерфейси» присутні на діаграмі, і жодного зайвого.
