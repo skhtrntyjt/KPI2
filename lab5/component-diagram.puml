@@ -2,58 +2,94 @@
 skinparam componentStyle uml2
 
 rectangle "Система" {
-  component "UI" as UI
-  component "API" as API
-  component "OrderService" as OrderService
-  component "StockService" as StockService
-  component "База даних" as DB
+  component [UI]
+  component [API]
+  component [OrderService]
+  component [StockService]
+  component [База даних] as DB
 
-  ' Інтерфейси API
-  interface "payOrder(orderId)\ngetOrderStatus(orderId)\nchangeStatus(orderId, status)" as I_API
-  API -() I_API
-  UI ..> I_API : payOrder(orderId),\ngetOrderStatus(orderId),\nupdateStatus(orderId, status)
+  ' Інтерфейси API (надає API, потребує UI)
+  interface "payOrder" as I_API_pay
+  interface "getOrderStatus" as I_API_status
+  interface "updateStatus" as I_API_update
 
-  ' Інтерфейси OrderService
-  interface "payOrder\ngetOrderStatus\nupdateStatus" as I_Order_Internal
-  OrderService -() I_Order_Internal
-  API ..> I_Order_Internal : payOrder(orderId),\ngetOrderStatus(orderId),\nupdateStatus(orderId, status)
+  API -up- I_API_pay
+  API -up- I_API_status
+  API -up- I_API_update
 
-  interface "confirmPayment\ndeclinePayment" as I_Order_Payment
-  OrderService -() I_Order_Payment
+  UI -down-( I_API_pay
+  UI -down-( I_API_status
+  UI -down-( I_API_update
 
-  interface "deliveryConfirmed(orderId)" as I_Order_Delivery
-  OrderService -() I_Order_Delivery
+  ' Інтерфейси OrderService (надає OrderService, потребує API)
+  interface "payOrder" as I_Ord_pay
+  interface "getOrderStatus" as I_Ord_status
+  interface "updateStatus" as I_Ord_update
 
-  ' Інтерфейси StockService
-  interface "checkStock(guitarId, quantity)\ndecreaseStock(guitarId, quantity)" as I_Stock
-  StockService -() I_Stock
-  OrderService ..> I_Stock : checkStock,\ndecreaseStock
+  OrderService -up- I_Ord_pay
+  OrderService -up- I_Ord_status
+  OrderService -up- I_Ord_update
+
+  API -down-( I_Ord_pay
+  API -down-( I_Ord_status
+  API -down-( I_Ord_update
+
+  ' Інтерфейси StockService (надає StockService, потребує OrderService)
+  interface "checkStock" as I_Stock_check
+  interface "decreaseStock" as I_Stock_dec
+
+  StockService -up- I_Stock_check
+  StockService -up- I_Stock_dec
+
+  OrderService -down-( I_Stock_check
+  OrderService -down-( I_Stock_dec
 
   ' Інтерфейси Бази даних
-  interface "доступ до Customer, Order,\nOrderItem, Guitar, Brand" as I_DB
-  DB -() I_DB
-  OrderService ..> I_DB : доступ до Order,\nOrderItem, Customer
-  StockService ..> I_DB : readGuitar,\nsaveGuitar
+  interface "доступ до Order, OrderItem, Customer" as I_DB_ord
+  interface "readGuitar" as I_DB_readG
+  interface "saveGuitar" as I_DB_saveG
+
+  DB -up- I_DB_ord
+  DB -up- I_DB_readG
+  DB -up- I_DB_saveG
+
+  OrderService -down-( I_DB_ord
+  StockService -down-( I_DB_readG
+  StockService -down-( I_DB_saveG
 }
 
 ' Зовнішні компоненти
-component "PaymentService" as PaymentService
-component "SmsGateway" as SmsGateway
-component "Служба доставки" as DeliveryService
+component [PaymentService]
+component [SmsGateway]
+component [Служба доставки] as Delivery
 
-' Інтерфейси зовнішніх компонентів та зв'язки з системою
-interface "requestPayment(orderId)" as I_Payment
-PaymentService -() I_Payment
-OrderService ..> I_Payment : requestPayment
-PaymentService ..> I_Order_Payment : confirmPayment(orderId),\ndeclinePayment(orderId)
+' Інтерфейси взаємодії з PaymentService
+interface "requestPayment" as I_Pay_req
+interface "confirmPayment" as I_Ord_conf
+interface "declinePayment" as I_Ord_decl
 
-interface "notifyClient(orderId, message)" as I_Sms
-SmsGateway -() I_Sms
-OrderService ..> I_Sms : notifyClient
+PaymentService -left- I_Pay_req
+OrderService -right-( I_Pay_req
 
-interface "shipOrder(orderId)" as I_Delivery
-DeliveryService -() I_Delivery
-OrderService ..> I_Delivery : shipOrder
-DeliveryService ..> I_Order_Delivery : deliveryConfirmed(orderId)
+OrderService -right- I_Ord_conf
+OrderService -right- I_Ord_decl
+PaymentService -left-( I_Ord_conf
+PaymentService -left-( I_Ord_decl
+
+' Інтерфейс взаємодії з SmsGateway
+interface "notifyClient" as I_Sms_notify
+
+SmsGateway -left- I_Sms_notify
+OrderService -right-( I_Sms_notify
+
+' Інтерфейси взаємодії зі Службою доставки
+interface "shipOrder" as I_Del_ship
+interface "deliveryConfirmed" as I_Ord_delConf
+
+Delivery -left- I_Del_ship
+OrderService -right-( I_Del_ship
+
+OrderService -right- I_Ord_delConf
+Delivery -left-( I_Ord_delConf
 
 @enduml
